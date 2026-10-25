@@ -77,10 +77,18 @@ const AbilityEnhancementClaim = ({ form, setForm }) => {
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
                             <input
-                                type="text"
+                                type="number"
                                 value={form.ability_total_value || ""}
-                                readOnly
-                                className="w-full pl-8 pr-4 py-2.5 bg-gray-100 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900 cursor-not-allowed"
+                                onChange={(e) => {
+                                    const totalValue = e.target.value;
+                                    setForm(prev => ({
+                                        ...prev,
+                                        ability_total_value: totalValue,
+                                        amount: Math.max(Number(totalValue || 0) - Number(prev.ability_calculated_tds || 0), 0).toString()
+                                    }));
+                                }}
+                                onWheel={(e) => e.target.blur()}
+                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900"
                                 placeholder="0.00"
                             />
                         </div>

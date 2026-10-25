@@ -159,30 +159,46 @@ const ClaimEntry = () => {
         form.staff_id
     );
 
+    const {
+        claim_type_name,
+        no_of_qps_ug,
+        no_of_qps_pg,
+        no_of_scheme,
+        cia_no_of_papers,
+        cia_role_type,
+        no_of_ug_papers,
+        no_of_pg_papers,
+        scrutiny_days,
+        dearness_allowance,
+        central_total_scripts_ug,
+        central_total_scripts_pg,
+        central_days_halted,
+        central_travel_allowance,
+        central_tax_applicable,
+        central_dearness_allowance,
+        qps_paper_setting,
+        total_students,
+        days_halted,
+        tax_type,
+        degree_level,
+        ability_no_of_days_halted,
+        ability_tax_type,
+        ability_total_no_students,
+        ability_dearness_allowance
+    } = form;
+
     useEffect(() => {
         const fetchAmount = async () => {
-            const {
-                claim_type_name,
-                qps_paper_setting,
-                total_students,
-                days_halted,
-                tax_type,
-                degree_level,
-                ability_no_of_days_halted,
-                ability_tax_type,
-                ability_total_no_students
-            } = form;
-
             if (
                 claim_type_name === "QPS" &&
-                (!isNaN(parseInt(form.no_of_qps_ug)) || !isNaN(parseInt(form.no_of_qps_pg)) || !isNaN(parseInt(form.no_of_scheme)))
+                (!isNaN(parseInt(no_of_qps_ug)) || !isNaN(parseInt(no_of_qps_pg)) || !isNaN(parseInt(no_of_scheme)))
             ) {
                 try {
                     const response = await axios.post(`${apiUrl}/api/calculateAmount`, {
                         claim_type_name,
-                        no_of_qps_ug: parseInt(form.no_of_qps_ug) || 0,
-                        no_of_qps_pg: parseInt(form.no_of_qps_pg) || 0,
-                        no_of_scheme: parseInt(form.no_of_scheme) || 0,
+                        no_of_qps_ug: parseInt(no_of_qps_ug) || 0,
+                        no_of_qps_pg: parseInt(no_of_qps_pg) || 0,
+                        no_of_scheme: parseInt(no_of_scheme) || 0,
                     });
                     const { amount } = response.data;
                     if (amount !== undefined) {
@@ -194,16 +210,16 @@ const ClaimEntry = () => {
             }
 
             if (
-                form.claim_type_name === "CIA REAPEAR CLAIM" &&
-                form.cia_no_of_papers &&
-                !isNaN(form.cia_no_of_papers) &&
-                form.cia_role_type
+                claim_type_name === "CIA REAPEAR CLAIM" &&
+                cia_no_of_papers &&
+                !isNaN(cia_no_of_papers) &&
+                cia_role_type
             ) {
                 try {
                     const response = await axios.post(`${apiUrl}/api/calculateAmount`, {
-                        claim_type_name: form.claim_type_name,
-                        no_of_papers: parseInt(form.cia_no_of_papers),
-                        role_type: form.cia_role_type,
+                        claim_type_name,
+                        no_of_papers: parseInt(cia_no_of_papers),
+                        role_type: cia_role_type,
                     });
                     const { amount } = response.data;
                     if (amount !== undefined) {
@@ -215,8 +231,8 @@ const ClaimEntry = () => {
             }
 
             if (claim_type_name?.trim().toUpperCase() === "SCRUTINY CLAIM") {
-                const ugPapers = parseInt(form.no_of_ug_papers) || 0;
-                const pgPapers = parseInt(form.no_of_pg_papers) || 0;
+                const ugPapers = parseInt(no_of_ug_papers) || 0;
+                const pgPapers = parseInt(no_of_pg_papers) || 0;
                 if (ugPapers === 0 && pgPapers === 0) return;
                 try {
                     const response = await axios.post(`${apiUrl}/api/calculateAmount`, {
@@ -225,7 +241,7 @@ const ClaimEntry = () => {
                         no_of_pg_papers: pgPapers,
                     });
                     const backendAmount = Number(response.data.amount) || 0;
-                    const daAmount = (parseInt(form.scrutiny_days) || 0) * (parseInt(form.dearness_allowance) || 200);
+                    const daAmount = (parseInt(scrutiny_days) || 0) * (parseInt(dearness_allowance) || 200);
                     const totalAmount = backendAmount + daAmount;
                     setForm(prev => ({ ...prev, amount: totalAmount.toString() }));
                 } catch (error) {
@@ -235,22 +251,22 @@ const ClaimEntry = () => {
 
             if (
                 claim_type_name === "CENTRAL VALUATION" &&
-                (form.central_total_scripts_ug || form.central_total_scripts_pg) &&
-                form.central_days_halted &&
-                form.central_travel_allowance !== '' &&
-                form.central_dearness_allowance !== '' &&
-                form.central_tax_applicable
+                (central_total_scripts_ug || central_total_scripts_pg) &&
+                central_days_halted &&
+                central_travel_allowance !== '' &&
+                central_dearness_allowance !== '' &&
+                central_tax_applicable
             ) {
                 try {
                     const response = await axios.post(`${apiUrl}/api/calculateAmount`, {
                         claim_type_name,
-                        central_total_scripts_ug: parseInt(form.central_total_scripts_ug) || 0,
-                        central_total_scripts_pg: parseInt(form.central_total_scripts_pg) || 0,
-                        central_travel_allowance: parseFloat(form.central_travel_allowance) || 0,
-                        central_tax_applicable: form.central_tax_applicable
+                        central_total_scripts_ug: parseInt(central_total_scripts_ug) || 0,
+                        central_total_scripts_pg: parseInt(central_total_scripts_pg) || 0,
+                        central_travel_allowance: parseFloat(central_travel_allowance) || 0,
+                        central_tax_applicable
                     });
                     const { baseAmount, taxPercent } = response.data;
-                    const daAmount = Number(form.central_days_halted || 0) * Number(form.central_dearness_allowance || 0);
+                    const daAmount = Number(central_days_halted || 0) * Number(central_dearness_allowance || 0);
                     const subTotal = baseAmount + daAmount;
                     const taxRate = (taxPercent || 0) / 100;
                     const taxAmount = Math.round(subTotal * taxRate);
@@ -286,7 +302,7 @@ const ClaimEntry = () => {
                         degree_level
                     });
                     const { baseAmount, taxPercent } = response.data;
-                    const daAmount = Number(form.days_halted || 0) * Number(form.dearness_allowance || 0);
+                    const daAmount = Number(days_halted || 0) * Number(dearness_allowance || 0);
                     const subTotal = Number(baseAmount) + daAmount;
                     const taxRate = (taxPercent || 0) / 100;
                     const taxAmount = Math.round(subTotal * taxRate);
@@ -316,7 +332,7 @@ const ClaimEntry = () => {
                         ability_tax_type: ability_tax_type || ''
                     });
                     const { baseAmount, taxPercent } = response.data;
-                    const daPerDay = Number(form.ability_dearness_allowance || 0);
+                    const daPerDay = Number(ability_dearness_allowance || 0);
                     const haltedDays = Number(ability_no_of_days_halted || 0);
                     const daAmount = daPerDay * haltedDays;
                     const subTotal = Number(baseAmount) + daAmount;
@@ -337,33 +353,31 @@ const ClaimEntry = () => {
         fetchAmount();
     }, [
         apiUrl,
-        form,
-        form.claim_type_name,
-        form.no_of_qps_ug,
-        form.no_of_qps_pg,
-        form.no_of_scheme,
-        form.no_of_ug_papers,
-        form.no_of_pg_papers,
-        form.scrutiny_days,
-        form.central_total_scripts_ug,
-        form.central_total_scripts_pg,
-        form.central_days_halted,
-        form.central_travel_allowance,
-        form.central_tax_applicable,
-        form.qps_paper_setting,
-        form.total_students,
-        form.days_halted,
-        form.travelling_allowance,
-        form.tax_type,
-        form.degree_level,
-        form.ability_no_of_days_halted,
-        form.ability_total_no_students,
-        form.ability_tax_type,
-        form.cia_no_of_papers,
-        form.cia_role_type,
-        form.dearness_allowance,
-        form.ability_dearness_allowance,
-        form.central_dearness_allowance,
+        claim_type_name,
+        no_of_qps_ug,
+        no_of_qps_pg,
+        no_of_scheme,
+        no_of_ug_papers,
+        no_of_pg_papers,
+        scrutiny_days,
+        central_total_scripts_ug,
+        central_total_scripts_pg,
+        central_days_halted,
+        central_travel_allowance,
+        central_tax_applicable,
+        qps_paper_setting,
+        total_students,
+        days_halted,
+        tax_type,
+        degree_level,
+        ability_no_of_days_halted,
+        ability_total_no_students,
+        ability_tax_type,
+        cia_no_of_papers,
+        cia_role_type,
+        dearness_allowance,
+        ability_dearness_allowance,
+        central_dearness_allowance,
     ]);
 
     useEffect(() => {
