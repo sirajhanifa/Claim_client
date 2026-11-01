@@ -1,6 +1,6 @@
 import React from 'react';
 
-const AbilityEnhancementClaim = ({ form, setForm }) => {
+const AbilityEnhancementClaim = ({ form, setForm, taxPercent }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
@@ -81,10 +81,12 @@ const AbilityEnhancementClaim = ({ form, setForm }) => {
                                 value={form.ability_total_value || ""}
                                 onChange={(e) => {
                                     const totalValue = e.target.value;
+                                    const tds = Math.round(Number(totalValue || 0) * Number(taxPercent || 0) / 100);
                                     setForm(prev => ({
                                         ...prev,
                                         ability_total_value: totalValue,
-                                        amount: Math.max(Number(totalValue || 0) - Number(prev.ability_calculated_tds || 0), 0).toString()
+                                        ability_calculated_tds: tds.toString(),
+                                        amount: Math.max(Number(totalValue || 0) - tds, 0).toString()
                                     }));
                                 }}
                                 onWheel={(e) => e.target.blur()}

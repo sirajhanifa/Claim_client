@@ -1,6 +1,6 @@
 import React from 'react';
 
-const PracticalFields = ({ form, setForm }) => {
+const PracticalFields = ({ form, setForm, taxPercent }) => {
     return (
         <>
             {/* Course Code */}
@@ -145,10 +145,12 @@ const PracticalFields = ({ form, setForm }) => {
                                 value={form.practical_total_value || ""}
                                 onChange={(e) => {
                                     const totalValue = e.target.value;
+                                    const tds = Math.round(Number(totalValue || 0) * Number(taxPercent || 0) / 100);
                                     setForm(prev => ({
                                         ...prev,
                                         practical_total_value: totalValue,
-                                        amount: Math.max(Number(totalValue || 0) - Number(prev.practical_calculated_tds || 0), 0).toString()
+                                        practical_calculated_tds: tds.toString(),
+                                        amount: Math.max(Number(totalValue || 0) - tds, 0).toString()
                                     }));
                                 }}
                                 onWheel={(e) => e.target.blur()}

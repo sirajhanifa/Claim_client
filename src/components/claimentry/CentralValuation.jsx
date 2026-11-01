@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CentralValuation = ({ form, setForm }) => {
+const CentralValuation = ({ form, setForm, taxPercent }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
@@ -139,10 +139,12 @@ const CentralValuation = ({ form, setForm }) => {
                                 value={form.central_total_value || ""}
                                 onChange={(e) => {
                                     const totalValue = e.target.value;
+                                    const tds = Math.round(Number(totalValue || 0) * Number(taxPercent || 0) / 100);
                                     setForm(prev => ({
                                         ...prev,
                                         central_total_value: totalValue,
-                                        amount: Math.max(Number(totalValue || 0) - Number(prev.central_calculated_tds || 0), 0).toString()
+                                        central_calculated_tds: tds.toString(),
+                                        amount: Math.max(Number(totalValue || 0) - tds, 0).toString()
                                     }));
                                 }}
                                 onWheel={(e) => e.target.blur()}

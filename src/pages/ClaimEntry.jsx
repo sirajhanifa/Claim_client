@@ -25,6 +25,9 @@ const ClaimEntry = () => {
     const { postData } = usePost();
     const navigate = useNavigate();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [centralTaxPercent, setCentralTaxPercent] = useState(0);
+    const [practicalTaxPercent, setPracticalTaxPercent] = useState(0);
+    const [abilityTaxPercent, setAbilityTaxPercent] = useState(0);
     const [phoneSuggestions, setPhoneSuggestions] = useState([]);
     const [showPhoneSuggestions, setShowPhoneSuggestions] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
@@ -32,6 +35,9 @@ const ClaimEntry = () => {
     const [phoneNumber, setPhoneNumber] = useState('');
 
     const resetForm = () => {
+        setCentralTaxPercent(0);
+        setPracticalTaxPercent(0);
+        setAbilityTaxPercent(0);
         setForm({
             claim_type_name: '',
             staff_id: '',
@@ -266,6 +272,7 @@ const ClaimEntry = () => {
                         central_tax_applicable
                     });
                     const { baseAmount, taxPercent } = response.data;
+                    setCentralTaxPercent(taxPercent || 0);
                     const daAmount = Number(central_days_halted || 0) * Number(central_dearness_allowance || 0);
                     const subTotal = baseAmount + daAmount;
                     const taxRate = (taxPercent || 0) / 100;
@@ -302,6 +309,7 @@ const ClaimEntry = () => {
                         degree_level
                     });
                     const { baseAmount, taxPercent } = response.data;
+                    setPracticalTaxPercent(taxPercent || 0);
                     const daAmount = Number(days_halted || 0) * Number(dearness_allowance || 0);
                     const subTotal = Number(baseAmount) + daAmount;
                     const taxRate = (taxPercent || 0) / 100;
@@ -332,6 +340,7 @@ const ClaimEntry = () => {
                         ability_tax_type: ability_tax_type || ''
                     });
                     const { baseAmount, taxPercent } = response.data;
+                    setAbilityTaxPercent(taxPercent || 0);
                     const daPerDay = Number(ability_dearness_allowance || 0);
                     const haltedDays = Number(ability_no_of_days_halted || 0);
                     const daAmount = daPerDay * haltedDays;
@@ -675,9 +684,9 @@ const ClaimEntry = () => {
                             {form.claim_type_name === "QPS" && <QpsFields form={form} setForm={setForm} />}
                             {form.claim_type_name === "CIA REAPEAR CLAIM" && <CiaReapear form={form} setForm={setForm} />}
                             {form.claim_type_name === "SCRUTINY CLAIM" && <ScrutinyField form={form} setForm={setForm} />}
-                            {form.claim_type_name === "CENTRAL VALUATION" && <CentralValuation form={form} setForm={setForm} />}
-                            {form.claim_type_name === "PRACTICAL EXAM CLAIM" && <PracticalFields form={form} setForm={setForm} />}
-                            {form.claim_type_name === "ABILITY ENHANCEMENT CLAIM" && <AbilityEnhancementClaim form={form} setForm={setForm} />}
+                            {form.claim_type_name === "CENTRAL VALUATION" && <CentralValuation form={form} setForm={setForm} taxPercent={centralTaxPercent} />}
+                            {form.claim_type_name === "PRACTICAL EXAM CLAIM" && <PracticalFields form={form} setForm={setForm} taxPercent={practicalTaxPercent} />}
+                            {form.claim_type_name === "ABILITY ENHANCEMENT CLAIM" && <AbilityEnhancementClaim form={form} setForm={setForm} taxPercent={abilityTaxPercent} />}
                             <div className="flex flex-col space-y-3">
                                 <label className="text-sm font-bold text-slate-700">Total Amount</label>
                                 <div className="relative">
