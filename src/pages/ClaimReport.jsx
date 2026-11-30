@@ -194,6 +194,13 @@ const ClaimReport = () => {
             } else {
                 const existing = map.get(key);
                 existing.amount = (Number(existing.amount) || 0) + (Number(c.amount) || 0);
+                const existingTax = Number(existing.tds_amount);
+                const claimTax = Number(c.tds_amount);
+                const existingHasTax = Number.isFinite(existingTax) && existingTax >= 0;
+                const claimHasTax = Number.isFinite(claimTax) && claimTax >= 0;
+                existing.tds_amount = existingHasTax || claimHasTax
+                    ? (existingHasTax ? existingTax : 0) + (claimHasTax ? claimTax : 0)
+                    : -1;
                 existing._mergedCount = (existing._mergedCount || 1) + 1;
                 const entryDateObj = c.entry_date ? new Date(c.entry_date) : null;
                 if (entryDateObj && (!existing.entry_date || new Date(existing.entry_date) < entryDateObj)) {
@@ -438,8 +445,8 @@ const ClaimReport = () => {
             Date: claim.entry_date ? new Date(claim.entry_date).toLocaleDateString('en-GB') : '-',
             Name: getExcelDisplayName(claim),
             Department: claim.department,
-            'Amount Claimed': claim.tds_amount + claim.amount,
-            'Less I.Tax 10%': claim.tds_amount,
+            'Amount Claimed': claim.amount + (claim.tds_amount === -1 ? 0 : claim.tds_amount),
+            'Less I.Tax 10%': claim.tds_amount === -1 ? '' : claim.tds_amount,
             'Amount Paid': claim.amount
         }));
 
