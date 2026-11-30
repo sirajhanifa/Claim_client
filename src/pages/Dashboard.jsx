@@ -358,7 +358,7 @@ const Dashboard = () => {
                             <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                                     <ClaimPieChart
-                                        title="Staff Distribution"
+                                        title="Staff Strength"
                                         data={staffDistributionData}
                                         colors={['#f59e0b', '#8b5cf6']}
                                         hideAmount={true}
@@ -468,7 +468,7 @@ const Dashboard = () => {
                         <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                                 <ClaimPieChart
-                                    title="Staff Distribution"
+                                    title="Staff Strength"
                                     data={staffDistributionData}
                                     colors={['#f59e0b', '#8b5cf6']}
                                     hideAmount={true}
