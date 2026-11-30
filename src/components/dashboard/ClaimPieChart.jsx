@@ -80,7 +80,16 @@ const ClaimPieChart = ({ title, data, colors, hideAmount = false, useCountInstea
         <div className="w-full">
             <h3 className="text-lg font-semibold text-slate-800 mb-4 text-center">{title}</h3>
             <div style={{ height: '280px', position: 'relative' }}>
-                <Pie data={chartData} options={options} />
+                {total > 0 ? (
+                    <Pie data={chartData} options={options} />
+                ) : (
+                    <div
+                        className="absolute inset-0 flex items-center justify-center"
+                        aria-label={`No data available for ${title}`}
+                    >
+                        <p className="text-sm font-medium text-slate-400">No data available</p>
+                    </div>
+                )}
             </div>
             <div className="grid gap-2 text-sm" style={{ marginTop: '30px' }}>
                 {data.map((item, index) => {

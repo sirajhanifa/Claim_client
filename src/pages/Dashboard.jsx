@@ -123,9 +123,13 @@ const Dashboard = () => {
         count: item.total_claim_count || item.count || 0
     }));
 
-    const pieChartData = barChartData
+    const populatedPieChartData = barChartData
         .filter(item => item.amount > 0)
         .map(item => ({ name: item.name, value: item.amount }));
+
+    const pieChartData = populatedPieChartData.length
+        ? populatedPieChartData
+        : barChartData.map(item => ({ name: item.name, value: 0 }));
 
     const pieColors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
 
@@ -354,9 +358,10 @@ const Dashboard = () => {
                             <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                                     <ClaimPieChart
-                                        title="Distribution by Staff"
+                                        title="Staff Distribution"
                                         data={staffDistributionData}
                                         colors={['#f59e0b', '#8b5cf6']}
+                                        hideAmount={true}
                                     />
                                 </div>
                                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
@@ -463,7 +468,7 @@ const Dashboard = () => {
                         <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                                 <ClaimPieChart
-                                    title="Distribution by Staff"
+                                    title="Staff Distribution"
                                     data={staffDistributionData}
                                     colors={['#f59e0b', '#8b5cf6']}
                                     hideAmount={true}
