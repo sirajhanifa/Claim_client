@@ -33,7 +33,7 @@ const PracticalFields = ({ form, setForm, taxPercent, isExternalStaff = false, i
                 <label className="text-sm font-bold text-slate-700 ml-1">Degree Level</label>
                 <div className="flex gap-4">
                     {/* UG */}
-                    <label className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5 border rounded-xl cursor-pointer transition-all duration-200
+                    <label className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5 border border-gray-300 rounded-lg cursor-pointer transition-all duration-200
                       hover:bg-slate-50
                       has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/50 has-[:checked]:ring-1 has-[:checked]:ring-blue-500">
                         <input
@@ -47,8 +47,7 @@ const PracticalFields = ({ form, setForm, taxPercent, isExternalStaff = false, i
                     </label>
 
                     {/* PG */}
-                    <label className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5 border rounded-xl cursor-pointer transition-all duration-200
-                      hover:bg-slate-50
+                    <label className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5 border border-gray-300 rounded-lg cursor-pointer transition-all duration-200 hover:bg-slate-50
                       has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/50 has-[:checked]:ring-1 has-[:checked]:ring-blue-500">
                         <input
                             type="radio"

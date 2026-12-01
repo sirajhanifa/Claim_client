@@ -4,6 +4,14 @@ import { Trash2, Search, Phone, Filter, Layers, Calendar, Landmark, X, Loader2, 
 import axios from 'axios';
 import * as XLSX from 'xlsx';
 
+const getClaimTaxType = (claim) => {
+    if (claim.tax_type === 'TDS' || claim.tax_type === 'No TDS') return claim.tax_type;
+    const tdsAmount = claim.tds_amount;
+    return tdsAmount !== null && tdsAmount !== undefined && Number.isFinite(Number(tdsAmount)) && Number(tdsAmount) >= 0
+        ? 'TDS'
+        : 'No TDS';
+};
+
 const ClaimSubmission = () => {
 
     // Filter states
@@ -48,11 +56,11 @@ const ClaimSubmission = () => {
         if (!rawClaimData) return [];
         return rawClaimData.filter(claim => {
             if (claimType !== "all" && claimType !== "" && claim.claim_type_name !== claimType) return false;
-            const tdsAmount = Number(claim.tds_amount);
+            const taxType = getClaimTaxType(claim);
             if (categoryFilter === "TDS") {
-                if (claim.internal_external !== "Internal" || !Number.isFinite(tdsAmount) || tdsAmount < 0) return false;
+                if (claim.internal_external !== "Internal" || taxType !== 'TDS') return false;
             } else if (categoryFilter === "Internal") {
-                if (claim.internal_external !== "Internal" || !Number.isFinite(tdsAmount) || tdsAmount >= 0) return false;
+                if (claim.internal_external !== "Internal" || taxType !== 'No TDS') return false;
             } else if (categoryFilter !== "all" && categoryFilter !== "" && claim.internal_external !== categoryFilter) {
                 return false;
             }
@@ -116,8 +124,8 @@ const ClaimSubmission = () => {
         }
         const sorted = [...displayedClaims];
         sorted.sort((a, b) => {
-            let aVal = a[sortConfig.key] || '';
-            let bVal = b[sortConfig.key] || '';
+            let aVal = sortConfig.key === 'tax_type' ? getClaimTaxType(a) : a[sortConfig.key] || '';
+            let bVal = sortConfig.key === 'tax_type' ? getClaimTaxType(b) : b[sortConfig.key] || '';
             if (typeof aVal === 'string') aVal = aVal.toLowerCase();
             if (typeof bVal === 'string') bVal = bVal.toLowerCase();
             if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
@@ -166,6 +174,7 @@ const ClaimSubmission = () => {
                 "Staff Name": claim.staff_name || "",
                 "Category": claim.internal_external || "",
                 "Claim Type": claim.claim_type_name || "",
+                "Tax Type": getClaimTaxType(claim),
                 "Phone Number": claim.phone_number || "",
                 "IFSC Code": claim.ifsc_code || "",
                 "Account Number": claim.account_no || "",
@@ -451,6 +460,14 @@ const ClaimSubmission = () => {
                                         </span>
                                     </th>
                                     <th
+                                        onClick={() => handleSort('tax_type')}
+                                        className="bg-slate-50/90 backdrop-blur-md border-b border-slate-200 px-6 py-4 font-bold text-slate-600 uppercase text-[11px] tracking-wider whitespace-nowrap cursor-pointer hover:text-blue-600 transition-colors select-none"
+                                    >
+                                        <span className="inline-flex items-center gap-1">
+                                            Tax Type {getSortIcon('tax_type')}
+                                        </span>
+                                    </th>
+                                    <th
                                         onClick={() => handleSort('phone_number')}
                                         className="bg-slate-50/90 backdrop-blur-md border-b border-slate-200 px-6 py-4 font-bold text-slate-600 uppercase text-[11px] tracking-wider whitespace-nowrap cursor-pointer hover:text-blue-600 transition-colors select-none"
                                     >
@@ -500,7 +517,7 @@ const ClaimSubmission = () => {
                             <tbody className="divide-y divide-slate-100">
                                 {fetchLoading ? (
                                     <tr>
-                                        <td colSpan={viewMode === 'individual' ? 9 : 8} className="text-center py-20">
+                                        <td colSpan={viewMode === 'individual' ? 10 : 9} className="text-center py-20">
                                             <div className="flex flex-col items-center justify-center">
                                                 <Loader2 className="w-10 h-10 text-blue-500 animate-spin mb-3" />
                                                 <p className="text-slate-500 text-sm">Loading pending claims...</p>
@@ -509,7 +526,7 @@ const ClaimSubmission = () => {
                                     </tr>
                                 ) : fetchError ? (
                                     <tr>
-                                        <td colSpan={viewMode === 'individual' ? 9 : 8} className="text-center py-16">
+                                        <td colSpan={viewMode === 'individual' ? 10 : 9} className="text-center py-16">
                                             <div className="flex flex-col items-center justify-center">
                                                 <div className="bg-red-50 p-4 rounded-full mb-4">
                                                     <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -526,7 +543,7 @@ const ClaimSubmission = () => {
                                     </tr>
                                 ) : sortedClaims.length === 0 ? (
                                     <tr>
-                                        <td colSpan={viewMode === 'individual' ? 9 : 8} className="text-center py-16">
+                                        <td colSpan={viewMode === 'individual' ? 10 : 9} className="text-center py-16">
                                             <div className="flex flex-col items-center justify-center">
                                                 <div className="bg-slate-50 p-4 rounded-full mb-4">
                                                     <Search className="w-10 h-10 text-slate-200" />
@@ -563,6 +580,9 @@ const ClaimSubmission = () => {
                                             </td>
                                             <td className="px-6 py-4 min-w-[250px] text-center">
                                                 <span className="text-slate-700 font-semibold">{claim.claim_type_name}</span>
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <span className="text-slate-700 font-semibold">{getClaimTaxType(claim)}</span>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-1.5 text-slate-600">
@@ -710,6 +730,14 @@ const ClaimSubmission = () => {
                                 <div>
                                     <label className="text-[11px] font-black text-slate-600 uppercase tracking-[0.1em] mb-2 ml-1 block">Category</label>
                                     <input type="text" value={editingClaim.internal_external || ''} readOnly className="w-full bg-slate-100 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-600" />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-black text-slate-600 uppercase tracking-[0.1em] mb-2 ml-1 block">Tax Type</label>
+                                    <input type="text" value={getClaimTaxType(editingClaim)} readOnly className="w-full bg-slate-100 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-600" />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-black text-slate-600 uppercase tracking-[0.1em] mb-2 ml-1 block">TDS Amount</label>
+                                    <input type="text" value={editingClaim.tds_amount == null || editingClaim.tds_amount === -1 ? '' : editingClaim.tds_amount} readOnly className="w-full bg-slate-100 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-600" />
                                 </div>
                                 <div>
                                     <label className="text-[11px] font-black text-slate-600 uppercase tracking-[0.1em] mb-2 ml-1 block">Entry Date</label>

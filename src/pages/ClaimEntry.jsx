@@ -510,19 +510,27 @@ const ClaimEntry = () => {
         }
         setIsSubmitting(true);
         try {
-            let tds_amount = -1;
+            let selectedTaxType = 'No TDS';
+            let tdsField = null;
             if (form.claim_type_name === "CENTRAL VALUATION") {
-                tds_amount = form.central_calculated_tds !== '' && form.central_calculated_tds !== undefined ? Math.round(Number(form.central_calculated_tds)) : 0;
+                selectedTaxType = form.central_tax_applicable === 'AIDED' ? 'TDS' : 'No TDS';
+                tdsField = form.central_calculated_tds;
             } else if (form.claim_type_name === "PRACTICAL EXAM CLAIM") {
-                tds_amount = form.practical_calculated_tds !== '' && form.practical_calculated_tds !== undefined ? Math.round(Number(form.practical_calculated_tds)) : 0;
+                selectedTaxType = form.tax_type === 'Aided' ? 'TDS' : 'No TDS';
+                tdsField = form.practical_calculated_tds;
             } else if (form.claim_type_name === "ABILITY ENHANCEMENT CLAIM") {
-                tds_amount = form.ability_calculated_tds !== '' && form.ability_calculated_tds !== undefined ? Math.round(Number(form.ability_calculated_tds)) : 0;
+                selectedTaxType = form.ability_tax_type === 'AIDED' ? 'TDS' : 'No TDS';
+                tdsField = form.ability_calculated_tds;
             }
-            if (isExternalStaff && tds_amount !== -1) {
-                tds_amount = 0;
-            }
+            if (isExternalStaff) selectedTaxType = 'No TDS';
+            const parsedTdsAmount = tdsField === '' || tdsField === undefined || tdsField === null
+                ? null
+                : Number(tdsField);
+            const tds_amount = selectedTaxType === 'TDS' && Number.isFinite(parsedTdsAmount)
+                ? parsedTdsAmount
+                : null;
 
-            const payload = { ...form, tds_amount };
+            const payload = { ...form, tax_type: selectedTaxType, tds_amount };
             await postData(`${apiUrl}/api/postClaim`, payload);
             alert("Claim submitted successfully");
             setForm({
@@ -632,7 +640,7 @@ const ClaimEntry = () => {
                             tabIndex={1}
                             value={form.claim_type_name}
                             onChange={(e) => setForm({ ...form, claim_type_name: e.target.value, amount: '' })}
-                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-slate-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer"
+                            className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-slate-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer"
                         >
                             <option value="">Select Type</option>
                             {sortedClaimTypes.map((c) => (
@@ -661,7 +669,7 @@ const ClaimEntry = () => {
                                     disabled={!form.claim_type_name}
                                     className={`w-full px-4 py-2.5 border rounded-lg font-semibold transition-all outline-none
                                         ${form.claim_type_name
-                                            ? "bg-gray-50 border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                            ? "border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                             : "bg-gray-100 cursor-not-allowed border-gray-200 text-gray-400"
                                         }`}
                                     onKeyDown={(e) => {
@@ -739,7 +747,7 @@ const ClaimEntry = () => {
                                 tabIndex={form.claim_type_name ? 3 : -1}
                                 onClick={() => handleFetchStaff()}
                                 disabled={!form.claim_type_name}
-                                className={`px-6 py-2.5 rounded-lg font-bold transition-all active:scale-95
+                                className={`px-6 py-2.5 rounded-lg font-bold transition-all active:scale-95 hidden
                                     ${form.claim_type_name
                                         ? "bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-100"
                                         : "bg-gray-200 text-gray-400 cursor-not-allowed"

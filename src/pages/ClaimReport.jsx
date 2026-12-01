@@ -4,6 +4,14 @@ import { Search, Phone, Download, FileText, Filter, ChevronDown, Layers, Calenda
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
+const getClaimTaxType = (claim) => {
+    if (claim.tax_type === 'TDS' || claim.tax_type === 'No TDS') return claim.tax_type;
+    const tdsAmount = claim.tds_amount;
+    return tdsAmount !== null && tdsAmount !== undefined && Number.isFinite(Number(tdsAmount)) && Number(tdsAmount) >= 0
+        ? 'TDS'
+        : 'No TDS';
+};
+
 const ClaimReport = () => {
 
     // Other filters
@@ -147,10 +155,14 @@ const ClaimReport = () => {
 
             // 3. Category filter
             if (categoryFilter !== "All") {
+                const staffType = claim.staff_type || claim.internal_external;
+                const taxType = getClaimTaxType(claim);
                 if (categoryFilter === "TDS") {
-                    if (claim.tds_amount === -1) return false;
-                } else if (claim.internal_external !== categoryFilter) {
-                    return false;
+                    if (staffType !== 'Internal' || taxType !== 'TDS') return false;
+                } else if (categoryFilter === "Internal") {
+                    if (staffType !== 'Internal' || taxType !== 'No TDS') return false;
+                } else if (categoryFilter === "External") {
+                    if (staffType !== 'External' || taxType !== 'No TDS') return false;
                 }
             }
 
@@ -190,17 +202,23 @@ const ClaimReport = () => {
                 ? `${(c.claim_type_name || '').trim()}::${(c.phone_number || '').trim()}::${(c.staff_name || '').trim()}`
                 : `${(c.phone_number || '').trim()}::${(c.payment_report_id || '').trim()}`;
             if (!map.has(key)) {
-                map.set(key, { ...c, _mergedCount: 1 });
+                map.set(key, {
+                    ...c,
+                    tax_type: getClaimTaxType(c),
+                    tds_amount: c.tds_amount == null || !Number.isFinite(Number(c.tds_amount)) || Number(c.tds_amount) < 0
+                        ? null
+                        : Number(c.tds_amount),
+                    _mergedCount: 1
+                });
             } else {
                 const existing = map.get(key);
                 existing.amount = (Number(existing.amount) || 0) + (Number(c.amount) || 0);
-                const existingTax = Number(existing.tds_amount);
-                const claimTax = Number(c.tds_amount);
-                const existingHasTax = Number.isFinite(existingTax) && existingTax >= 0;
-                const claimHasTax = Number.isFinite(claimTax) && claimTax >= 0;
-                existing.tds_amount = existingHasTax || claimHasTax
-                    ? (existingHasTax ? existingTax : 0) + (claimHasTax ? claimTax : 0)
-                    : -1;
+                const claimTax = c.tds_amount == null ? null : Number(c.tds_amount);
+                const claimHasTax = claimTax !== null && Number.isFinite(claimTax) && claimTax >= 0;
+                existing.tds_amount = existing.tds_amount !== null || claimHasTax
+                    ? (Number(existing.tds_amount) || 0) + (claimHasTax ? claimTax : 0)
+                    : null;
+                if (getClaimTaxType(c) === 'TDS') existing.tax_type = 'TDS';
                 existing._mergedCount = (existing._mergedCount || 1) + 1;
                 const entryDateObj = c.entry_date ? new Date(c.entry_date) : null;
                 if (entryDateObj && (!existing.entry_date || new Date(existing.entry_date) < entryDateObj)) {
@@ -243,8 +261,8 @@ const ClaimReport = () => {
         const sorted = [...displayedClaimsBase];
         sorted.sort((a, b) => {
             const key = sortConfig.key;
-            let aVal = a[key];
-            let bVal = b[key];
+            let aVal = key === 'tax_type' ? getClaimTaxType(a) : a[key];
+            let bVal = key === 'tax_type' ? getClaimTaxType(b) : b[key];
 
             if (key && key.endsWith('_date')) {
                 aVal = aVal ? new Date(aVal).getTime() : 0;
@@ -417,7 +435,8 @@ const ClaimReport = () => {
                 Status: claim.status || '',
                 PaymentReportID: claim.payment_report_id || '',
                 InternalExternal: claim.internal_external || '',
-                TDSAmount: claim.tds_amount === -1 ? '' : claim.tds_amount,
+                TaxType: getClaimTaxType(claim),
+                TDSAmount: claim.tds_amount == null || claim.tds_amount === -1 ? '' : claim.tds_amount,
                 Amount: claim.amount || '',
                 EntryDate: formatExcelDate(claim.entry_date),
                 ProcessedDate: formatExcelDate(claim.processed_date),
@@ -445,8 +464,8 @@ const ClaimReport = () => {
             Date: claim.entry_date ? new Date(claim.entry_date).toLocaleDateString('en-GB') : '-',
             Name: getExcelDisplayName(claim),
             Department: claim.department,
-            'Amount Claimed': claim.amount + (claim.tds_amount === -1 ? 0 : claim.tds_amount),
-            'Less I.Tax 10%': claim.tds_amount === -1 ? '' : claim.tds_amount,
+            'Amount Claimed': Number(claim.amount || 0) + (claim.tds_amount == null || claim.tds_amount === -1 ? 0 : Number(claim.tds_amount)),
+            'Less I.Tax 10%': claim.tds_amount == null || claim.tds_amount === -1 ? '' : claim.tds_amount,
             'Amount Paid': claim.amount
         }));
 
@@ -460,7 +479,7 @@ const ClaimReport = () => {
     };
 
     const tableHeaders = useMemo(() => {
-        const baseHeaders = ["S.No", "Staff Details", "Claim Type", "Contact", "IFSC", "Account Number"];
+        const baseHeaders = ["S.No", "Staff Details", "Claim Type", "Tax Type", "Contact", "IFSC", "Account Number"];
         const amountHeaders = showTDSColumn ? [...baseHeaders, "TDS Amount", "Amount", "Dates"] : [...baseHeaders, "Amount", "Dates"];
 
         if (showStatusColumn) {
@@ -474,6 +493,7 @@ const ClaimReport = () => {
     const sortableKeys = {
         "Staff Details": "staff_name",
         "Claim Type": "claim_type_name",
+        "Tax Type": "tax_type",
         "Contact": "phone_number",
         "IFSC": "ifsc_code",
         "Account Number": "account_no",
@@ -777,6 +797,9 @@ const ClaimReport = () => {
                                             <td className="px-6 py-4 min-w-[250px] text-center">
                                                 <span className="text-slate-700 font-semibold">{claim.claim_type_name}</span>
                                             </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <span className="text-slate-700 font-semibold">{getClaimTaxType(claim)}</span>
+                                            </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-1.5 text-slate-600">
                                                     <Phone size={14} className="text-slate-400" />
@@ -791,7 +814,7 @@ const ClaimReport = () => {
                                             </td>
                                             {showTDSColumn && (
                                                 <td className="px-6 py-4 text-center font-semibold text-slate-700">
-                                                    {claim.tds_amount === -1 ? '-' : `₹${claim.tds_amount.toLocaleString('en-IN')}`}
+                                                    {claim.tds_amount == null || claim.tds_amount === -1 ? '-' : `₹${Number(claim.tds_amount).toLocaleString('en-IN')}`}
                                                 </td>
                                             )}
                                             <td className="px-6 py-4 text-center">
