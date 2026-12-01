@@ -159,11 +159,27 @@ const ClaimEntry = () => {
     });
 
     const isStaffFetched = Boolean(
-        form.staff_name ||
-        form.staff_phone ||
-        form.staff_email ||
-        form.staff_id
+        form.phone_number &&
+        form.phone_number === phoneNumber &&
+        (form.staff_name ||
+            form.staff_phone ||
+            form.staff_email ||
+            form.staff_id)
     );
+    const isExternalStaff = form.internal_external?.trim().toLowerCase() === 'external';
+    const isInternalStaff = form.internal_external?.trim().toLowerCase() === 'internal';
+    const requiresTaxType = [
+        "CENTRAL VALUATION",
+        "PRACTICAL EXAM CLAIM",
+        "ABILITY ENHANCEMENT CLAIM",
+    ].includes(form.claim_type_name);
+    const hasSelectedTaxType = form.claim_type_name === "CENTRAL VALUATION"
+        ? Boolean(form.central_tax_applicable)
+        : form.claim_type_name === "PRACTICAL EXAM CLAIM"
+            ? Boolean(form.tax_type)
+            : form.claim_type_name === "ABILITY ENHANCEMENT CLAIM"
+                ? Boolean(form.ability_tax_type)
+                : true;
 
     const {
         claim_type_name,
@@ -403,6 +419,7 @@ const ClaimEntry = () => {
             const data = await res.json();
             console.table(data)
             if (res.ok) {
+                const isExternal = data.employment_type?.trim().toLowerCase() === 'external';
                 setForm(prev => ({
                     ...prev,
                     staff_id: data.staff_id,
@@ -419,7 +436,13 @@ const ClaimEntry = () => {
                     branch_code: data.branch_code || '',
                     ifsc_code: data.ifsc_code || '',
                     account_no: data.bank_acc_no || '',
-                    bank_city_name: data.bank_city_name || ''
+                    bank_city_name: data.bank_city_name || '',
+                    tax_type: isExternal ? 'SF' : '',
+                    central_tax_applicable: isExternal ? 'SF' : '',
+                    ability_tax_type: isExternal ? 'SF' : '',
+                    practical_calculated_tds: isExternal ? '0' : '',
+                    central_calculated_tds: isExternal ? '0' : '',
+                    ability_calculated_tds: isExternal ? '0' : ''
                 }));
             } else {
                 if (window.confirm(data.message || "No staff found. Do you want to add new staff?")) {
@@ -434,9 +457,57 @@ const ClaimEntry = () => {
         }
     };
 
+    const handleTotalAmountChange = (value) => {
+        let totalValueField;
+        let tdsField;
+        let isTdsSelected = false;
+
+        if (form.claim_type_name === "CENTRAL VALUATION") {
+            totalValueField = "central_total_value";
+            tdsField = "central_calculated_tds";
+            isTdsSelected = form.central_tax_applicable === "AIDED";
+        } else if (form.claim_type_name === "PRACTICAL EXAM CLAIM") {
+            totalValueField = "practical_total_value";
+            tdsField = "practical_calculated_tds";
+            isTdsSelected = form.tax_type === "Aided";
+        } else if (form.claim_type_name === "ABILITY ENHANCEMENT CLAIM") {
+            totalValueField = "ability_total_value";
+            tdsField = "ability_calculated_tds";
+            isTdsSelected = form.ability_tax_type === "AIDED";
+        }
+
+        setForm(prev => {
+            const nextForm = { ...prev, amount: value };
+            if (!isTdsSelected || !totalValueField || !tdsField) return nextForm;
+
+            if (value === '') {
+                nextForm[totalValueField] = '';
+                nextForm[tdsField] = '';
+                return nextForm;
+            }
+
+            const finalPayable = Number(value);
+            if (!Number.isFinite(finalPayable)) return nextForm;
+
+            const originalAmount = Math.round(finalPayable / 0.9);
+            nextForm[totalValueField] = originalAmount.toString();
+            nextForm[tdsField] = (originalAmount - finalPayable).toString();
+            return nextForm;
+        });
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (isSubmitting) return;
+        if (!isStaffFetched || !form.phone_number) {
+            alert("Please select a staff member by phone number before continuing.");
+            return;
+        }
+        const missingTaxType = requiresTaxType && !hasSelectedTaxType;
+        if (missingTaxType) {
+            alert("Please select a Tax Type before submitting.");
+            return;
+        }
         setIsSubmitting(true);
         try {
             let tds_amount = -1;
@@ -446,6 +517,9 @@ const ClaimEntry = () => {
                 tds_amount = form.practical_calculated_tds !== '' && form.practical_calculated_tds !== undefined ? Math.round(Number(form.practical_calculated_tds)) : 0;
             } else if (form.claim_type_name === "ABILITY ENHANCEMENT CLAIM") {
                 tds_amount = form.ability_calculated_tds !== '' && form.ability_calculated_tds !== undefined ? Math.round(Number(form.ability_calculated_tds)) : 0;
+            }
+            if (isExternalStaff && tds_amount !== -1) {
+                tds_amount = 0;
             }
 
             const payload = { ...form, tds_amount };
@@ -676,36 +750,40 @@ const ClaimEntry = () => {
                         </div>
                     </div>
 
-                    <div className="md:col-span-2 bg-blue-50/40 border border-blue-100 rounded-xl p-6">
-                        <h3 className="text-lg font-bold text-blue-900 mb-6 flex items-center gap-2">
-                            <span>🧾</span> Claim Details
-                        </h3>
-                        <div className="grid md:grid-cols-2 gap-6">
-                            {form.claim_type_name === "QPS" && <QpsFields form={form} setForm={setForm} />}
-                            {form.claim_type_name === "CIA REAPEAR CLAIM" && <CiaReapear form={form} setForm={setForm} />}
-                            {form.claim_type_name === "SCRUTINY CLAIM" && <ScrutinyField form={form} setForm={setForm} />}
-                            {form.claim_type_name === "CENTRAL VALUATION" && <CentralValuation form={form} setForm={setForm} taxPercent={centralTaxPercent} />}
-                            {form.claim_type_name === "PRACTICAL EXAM CLAIM" && <PracticalFields form={form} setForm={setForm} taxPercent={practicalTaxPercent} />}
-                            {form.claim_type_name === "ABILITY ENHANCEMENT CLAIM" && <AbilityEnhancementClaim form={form} setForm={setForm} taxPercent={abilityTaxPercent} />}
-                            <div className="flex flex-col space-y-3">
-                                <label className="text-sm font-bold text-slate-700">Total Amount</label>
-                                <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
-                                    <input
-                                        type="number"
-                                        tabIndex={4}
-                                        autoComplete="off"
-                                        value={form.amount}
-                                        onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                                        className={`w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 transition-all font-bold outline-none
-                                        ${form.claim_type_name === "QPS" ? "bg-gray-100" : "bg-white"}`}
-                                        required
-                                        onWheel={(e) => e.target.blur()}
-                                    />
-                                </div>
+                    {isStaffFetched && (
+                        <div className="md:col-span-2 bg-blue-50/40 border border-blue-100 rounded-xl p-6">
+                            <h3 className="text-lg font-bold text-blue-900 mb-6 flex items-center gap-2">
+                                <span>🧾</span> Claim Details
+                            </h3>
+                            <div className="grid md:grid-cols-2 gap-6">
+                                {form.claim_type_name === "QPS" && <QpsFields form={form} setForm={setForm} />}
+                                {form.claim_type_name === "CIA REAPEAR CLAIM" && <CiaReapear form={form} setForm={setForm} />}
+                                {form.claim_type_name === "SCRUTINY CLAIM" && <ScrutinyField form={form} setForm={setForm} />}
+                                {form.claim_type_name === "CENTRAL VALUATION" && <CentralValuation form={form} setForm={setForm} taxPercent={centralTaxPercent} isExternalStaff={isExternalStaff} isInternalStaff={isInternalStaff} />}
+                                {form.claim_type_name === "PRACTICAL EXAM CLAIM" && <PracticalFields form={form} setForm={setForm} taxPercent={practicalTaxPercent} isExternalStaff={isExternalStaff} isInternalStaff={isInternalStaff} />}
+                                {form.claim_type_name === "ABILITY ENHANCEMENT CLAIM" && <AbilityEnhancementClaim form={form} setForm={setForm} taxPercent={abilityTaxPercent} isExternalStaff={isExternalStaff} isInternalStaff={isInternalStaff} />}
+                                {(!requiresTaxType || hasSelectedTaxType) && (
+                                    <div className="flex flex-col space-y-3">
+                                        <label className="text-sm font-bold text-slate-700">Total Amount</label>
+                                        <div className="relative">
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
+                                            <input
+                                                type="number"
+                                                tabIndex={4}
+                                                autoComplete="off"
+                                                value={form.amount}
+                                                onChange={(e) => handleTotalAmountChange(e.target.value)}
+                                                className={`w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 transition-all font-bold outline-none
+                                                ${form.claim_type_name === "QPS" ? "bg-gray-100" : "bg-white"}`}
+                                                required
+                                                onWheel={(e) => e.target.blur()}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     <div className="md:col-span-2 bg-white border border-gray-200 rounded-xl overflow-hidden">
                         <div className="bg-gray-50 px-6 py-3 border-b border-gray-200 flex items-center justify-between">

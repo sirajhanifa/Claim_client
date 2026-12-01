@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CentralValuation = ({ form, setForm, taxPercent }) => {
+const CentralValuation = ({ form, setForm, taxPercent, isExternalStaff = false, isInternalStaff = false }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
@@ -118,11 +118,13 @@ const CentralValuation = ({ form, setForm, taxPercent }) => {
                 </label>
                 <select
                     name="central_tax_applicable"
-                    value={form.central_tax_applicable}
+                    value={isExternalStaff ? "SF" : form.central_tax_applicable}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer font-medium text-slate-900"
+                    disabled={isExternalStaff}
+                    required={isInternalStaff}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer font-medium text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-200 disabled:cursor-not-allowed"
                 >
-                    <option value="">Select Tax Type</option>
+                    <option value="" disabled>Select Tax Type</option>
                     <option value="AIDED">TDS</option>
                     <option value="SF">NO TDS</option>
                 </select>
@@ -159,7 +161,7 @@ const CentralValuation = ({ form, setForm, taxPercent }) => {
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
                             <input
                                 type="number"
-                                value={form.central_calculated_tds !== undefined ? form.central_calculated_tds : ""}
+                                value={isExternalStaff ? "0" : form.central_calculated_tds !== undefined ? form.central_calculated_tds : ""}
                                 onChange={(e) => {
                                     const newTds = e.target.value;
                                     const roundedTds = newTds !== "" ? Math.round(Number(newTds)).toString() : "";
@@ -169,8 +171,9 @@ const CentralValuation = ({ form, setForm, taxPercent }) => {
                                         amount: Math.max(Number(prev.central_total_value || 0) - Number(roundedTds || 0), 0).toString()
                                     }));
                                 }}
+                                disabled={isExternalStaff}
                                 onWheel={(e) => e.target.blur()}
-                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900"
+                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-200 disabled:cursor-not-allowed"
                                 placeholder="0.00"
                             />
                         </div>

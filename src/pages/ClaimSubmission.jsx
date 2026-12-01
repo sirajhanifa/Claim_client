@@ -48,7 +48,14 @@ const ClaimSubmission = () => {
         if (!rawClaimData) return [];
         return rawClaimData.filter(claim => {
             if (claimType !== "all" && claimType !== "" && claim.claim_type_name !== claimType) return false;
-            if (categoryFilter !== "all" && categoryFilter !== "" && claim.internal_external !== categoryFilter) return false;
+            const tdsAmount = Number(claim.tds_amount);
+            if (categoryFilter === "TDS") {
+                if (claim.internal_external !== "Internal" || !Number.isFinite(tdsAmount) || tdsAmount < 0) return false;
+            } else if (categoryFilter === "Internal") {
+                if (claim.internal_external !== "Internal" || !Number.isFinite(tdsAmount) || tdsAmount >= 0) return false;
+            } else if (categoryFilter !== "all" && categoryFilter !== "" && claim.internal_external !== categoryFilter) {
+                return false;
+            }
 
             let ifscMatch = true;
             if (ifscFilter !== "all" && ifscFilter !== "") {
@@ -323,6 +330,7 @@ const ClaimSubmission = () => {
                             <option value="" disabled>Select Category</option>
                             <option value="all">All Categories</option>
                             <option value="Internal">Internal</option>
+                            <option value="TDS">TDS</option>
                             <option value="External">External</option>
                         </select>
                     </div>
@@ -575,7 +583,7 @@ const ClaimSubmission = () => {
                                                 <span className="text-slate-700 font-bold">{new Date(claim.entry_date).toLocaleDateString('en-GB')}</span>
                                             </td>
                                             {viewMode === 'individual' && (
-                                                <td className="px-4 py-4 bg-white group-hover:bg-slate-50/80 transition-colors z-10 px-6">
+                                                <td className="py-4 bg-white group-hover:bg-slate-50/80 transition-colors z-10 px-6">
                                                     <div className="flex items-center gap-1">
                                                         <button onClick={() => openEditModal(claim)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-100 rounded-lg transition-all" title="Edit">
                                                             <Edit3 className="w-4 h-4" />

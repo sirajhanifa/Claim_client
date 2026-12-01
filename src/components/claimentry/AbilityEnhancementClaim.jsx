@@ -1,6 +1,6 @@
 import React from 'react';
 
-const AbilityEnhancementClaim = ({ form, setForm, taxPercent }) => {
+const AbilityEnhancementClaim = ({ form, setForm, taxPercent, isExternalStaff = false, isInternalStaff = false }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
@@ -60,11 +60,13 @@ const AbilityEnhancementClaim = ({ form, setForm, taxPercent }) => {
                 <label className="text-sm font-bold text-slate-700 ml-1">Tax Type</label>
                 <select
                     name="ability_tax_type"
-                    value={form.ability_tax_type || ''}
+                    value={isExternalStaff ? "SF" : form.ability_tax_type || ''}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer font-medium text-slate-900"
+                    disabled={isExternalStaff}
+                    required={isInternalStaff}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none cursor-pointer font-medium text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-200 disabled:cursor-not-allowed"
                 >
-                    <option value="">Select Tax Type</option>
+                    <option value="" disabled>Select Tax Type</option>
                     <option value="AIDED">TDS</option>
                     <option value="SF">NO TDS</option>
                 </select>
@@ -101,7 +103,7 @@ const AbilityEnhancementClaim = ({ form, setForm, taxPercent }) => {
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
                             <input
                                 type="number"
-                                value={form.ability_calculated_tds !== undefined ? form.ability_calculated_tds : ""}
+                                value={isExternalStaff ? "0" : form.ability_calculated_tds !== undefined ? form.ability_calculated_tds : ""}
                                 onChange={(e) => {
                                     const newTds = e.target.value;
                                     const roundedTds = newTds !== "" ? Math.round(Number(newTds)).toString() : "";
@@ -111,8 +113,9 @@ const AbilityEnhancementClaim = ({ form, setForm, taxPercent }) => {
                                         amount: Math.max(Number(prev.ability_total_value || 0) - Number(roundedTds || 0), 0).toString()
                                     }));
                                 }}
+                                disabled={isExternalStaff}
                                 onWheel={(e) => e.target.blur()}
-                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900"
+                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-200 disabled:cursor-not-allowed"
                                 placeholder="0.00"
                             />
                         </div>
