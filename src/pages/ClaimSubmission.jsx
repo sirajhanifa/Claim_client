@@ -56,11 +56,14 @@ const ClaimSubmission = () => {
         if (!rawClaimData) return [];
         return rawClaimData.filter(claim => {
             if (claimType !== "all" && claimType !== "" && claim.claim_type_name !== claimType) return false;
+            const staffType = claim.staff_type || claim.internal_external;
             const taxType = getClaimTaxType(claim);
             if (categoryFilter === "TDS") {
-                if (claim.internal_external !== "Internal" || taxType !== 'TDS') return false;
+                if (staffType !== "Internal" || taxType !== 'TDS') return false;
             } else if (categoryFilter === "Internal") {
-                if (claim.internal_external !== "Internal" || taxType !== 'No TDS') return false;
+                if (staffType !== "Internal" || taxType !== 'No TDS') return false;
+            } else if (categoryFilter === "External") {
+                if (staffType !== "External" || taxType !== 'No TDS') return false;
             } else if (categoryFilter !== "all" && categoryFilter !== "" && claim.internal_external !== categoryFilter) {
                 return false;
             }
