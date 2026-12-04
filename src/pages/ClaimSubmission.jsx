@@ -61,9 +61,9 @@ const ClaimSubmission = () => {
             if (categoryFilter === "TDS") {
                 if (staffType !== "Internal" || taxType !== 'TDS') return false;
             } else if (categoryFilter === "Internal") {
-                if (staffType !== "Internal" || taxType !== 'No TDS') return false;
+                if (staffType !== "Internal") return false;
             } else if (categoryFilter === "External") {
-                if (staffType !== "External" || taxType !== 'No TDS') return false;
+                if (staffType !== "External") return false;
             } else if (categoryFilter !== "all" && categoryFilter !== "" && claim.internal_external !== categoryFilter) {
                 return false;
             }
@@ -342,7 +342,7 @@ const ClaimSubmission = () => {
                             <option value="" disabled>Select Category</option>
                             <option value="all">All Categories</option>
                             <option value="Internal">Internal</option>
-                            <option value="TDS">TDS</option>
+                            {/* <option value="TDS">TDS</option> */}
                             <option value="External">External</option>
                         </select>
                     </div>

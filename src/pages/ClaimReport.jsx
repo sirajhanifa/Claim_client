@@ -310,6 +310,13 @@ const ClaimReport = () => {
         return displayedClaims.reduce((sum, claim) => sum + (Number(claim.amount) || 0), 0);
     }, [displayedClaims]);
 
+    const totalTdsAmount = useMemo(() => {
+        return displayedClaims.reduce((sum, claim) => {
+            const amount = Number(claim.tds_amount);
+            return Number.isFinite(amount) && amount >= 0 ? sum + amount : sum;
+        }, 0);
+    }, [displayedClaims]);
+
     const duplicateNameMap = useMemo(() => {
         const map = new Map();
         displayedClaims.forEach((claim) => {
@@ -705,6 +712,11 @@ const ClaimReport = () => {
                             <div className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100">
                                 Total Amount : ₹{totalAmount.toLocaleString('en-IN')}
                             </div>
+                            {categoryFilter === 'TDS' && (
+                                <div className="px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-xs font-bold border border-orange-100">
+                                    Total TDS Amount : ₹{totalTdsAmount.toLocaleString('en-IN')}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
