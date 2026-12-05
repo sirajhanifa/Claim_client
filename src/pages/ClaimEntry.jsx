@@ -531,7 +531,7 @@ const ClaimEntry = () => {
                 : null;
 
             const payload = { ...form, tax_type: selectedTaxType, tds_amount };
-            await postData(`${apiUrl}/api/postClaim`, payload);
+            await postData(`${apiUrl}/api/postClaim`, payload, {}, true);
             alert("Claim submitted successfully");
             setForm({
                 claim_type_name: form.claim_type_name,
@@ -594,7 +594,7 @@ const ClaimEntry = () => {
             setIsSubmitting(false);
         } catch (err) {
             console.error('Error in submitting claim : ', err)
-            alert("Failed to submit claim");
+            alert(err.response?.data?.message || err.response?.data?.error || "Failed to submit claim");
             setIsSubmitting(false);
         }
     };

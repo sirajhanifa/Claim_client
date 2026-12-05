@@ -239,7 +239,10 @@ const ClaimSubmission = () => {
         try {
             const submitRes = await fetch(`${apiUrl}/api/submitClaims`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('authToken') || ''}`
+                },
                 body: JSON.stringify({ claimType, ifscFilter, category: categoryFilter })
             });
             if (submitRes.ok) {
